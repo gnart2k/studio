@@ -40,10 +40,8 @@ export default function LanguageSelector({
       <SelectContent>
         {availableLanguages.map((lang) => (
           <SelectItem key={lang.value} value={lang.value}>
-            <div className="flex items-center gap-2">
-              {lang.Icon && <lang.Icon className="h-4 w-4" />}
-              <span>{lang.label}</span>
-            </div>
+            {/* Icon removed from here, lang.label is passed as children to leverage default SelectItem styling */}
+            {lang.label}
           </SelectItem>
         ))}
       </SelectContent>
