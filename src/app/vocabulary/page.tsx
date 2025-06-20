@@ -15,6 +15,7 @@ import { useToast } from '@/hooks/use-toast';
 import { LanguageContext } from '@/components/layout/app-shell';
 import { generateVocabularyList, GenerateVocabularyListInput, GenerateVocabularyListOutput } from '@/ai/flows/generate-vocabulary-list';
 import { Loader2, Sparkles, ListChecks } from 'lucide-react';
+import TextWithTranslation from '@/components/shared/text-with-translation';
 
 const proficiencyLevels = [
   { value: 'beginner', label: 'Beginner' },
@@ -81,7 +82,7 @@ export default function VocabularyPage() {
             <CardTitle className="font-headline text-3xl">AI Vocabulary Builder</CardTitle>
           </div>
           <CardDescription>
-            Generate tailored vocabulary lists for <span className="font-semibold">{targetLearningLanguage.label}</span> based on proficiency and topic.
+            Generate tailored vocabulary lists for <span className="font-semibold">{targetLearningLanguage.label}</span> based on proficiency and topic. Highlight text to translate.
           </CardDescription>
         </CardHeader>
         <CardContent>
@@ -162,9 +163,15 @@ export default function VocabularyPage() {
               <TableBody>
                 {vocabularyList.map((item, index) => (
                   <TableRow key={index}>
-                    <TableCell className="font-medium">{item.word}</TableCell>
-                    <TableCell>{item.definition}</TableCell>
-                    <TableCell className="italic">{item.exampleSentence}</TableCell>
+                    <TableCell className="font-medium">
+                      <TextWithTranslation textContent={item.word} />
+                    </TableCell>
+                    <TableCell>
+                      <TextWithTranslation textContent={item.definition} />
+                    </TableCell>
+                    <TableCell className="italic">
+                      <TextWithTranslation textContent={item.exampleSentence} />
+                    </TableCell>
                   </TableRow>
                 ))}
               </TableBody>

@@ -6,7 +6,7 @@ import { Card, CardContent, CardHeader, CardTitle, CardDescription, CardFooter }
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { PlusSquare, Trash2, Edit, ListChecks, FilePlus, Search } from 'lucide-react';
+import { PlusSquare, Trash2, ListChecks, FilePlus, Search } from 'lucide-react';
 import { LanguageContext } from '@/components/layout/app-shell';
 import {
   Dialog,
@@ -19,6 +19,7 @@ import {
   DialogClose,
 } from "@/components/ui/dialog";
 import { ScrollArea } from '@/components/ui/scroll-area';
+import TextWithTranslation from '@/components/shared/text-with-translation';
 
 interface VocabularyItem {
   id: string;
@@ -38,13 +39,11 @@ export default function CustomListsPage() {
   const { targetLearningLanguage } = useContext(LanguageContext);
   const [lists, setLists] = useState<CustomList[]>([]);
   const [searchTerm, setSearchTerm] = useState('');
-  const [editingList, setEditingList] = useState<CustomList | null>(null);
   const [newListName, setNewListName] = useState('');
   const [newListDescription, setNewListDescription] = useState('');
   const [newWord, setNewWord] = useState('');
   const [newDefinition, setNewDefinition] = useState('');
   const [newExample, setNewExample] = useState('');
-
 
   const handleCreateList = () => {
     if (!newListName.trim()) return;
@@ -106,7 +105,7 @@ export default function CustomListsPage() {
             <CardTitle className="font-headline text-3xl">Custom Vocabulary Lists</CardTitle>
           </div>
           <CardDescription>
-            Create and manage your personalized vocabulary lists for <span className="font-semibold">{targetLearningLanguage.label}</span>.
+            Create and manage your personalized vocabulary lists for <span className="font-semibold">{targetLearningLanguage.label}</span>. Highlight text to translate.
           </CardDescription>
         </CardHeader>
         <CardContent>
@@ -173,14 +172,23 @@ export default function CustomListsPage() {
                     {list.words.length > 0 ? (
                     <ul className="space-y-2">
                         {list.words.map(word => (
-                        <li key={word.id} className="flex justify-between items-center text-sm p-2 bg-muted/30 rounded-md">
-                            <div>
-                                <span className="font-semibold">{word.word}:</span> {word.definition}
-                                {word.example && <em className="block text-xs text-muted-foreground pl-2">- {word.example}</em>}
+                        <li key={word.id} className="text-sm p-2 bg-muted/30 rounded-md">
+                            <div className="flex justify-between items-start">
+                                <div className="flex-grow">
+                                    <TextWithTranslation textContent={`${word.word}:`} textDisplayClassName="font-semibold mr-1" />
+                                    <TextWithTranslation textContent={word.definition} />
+                                </div>
+                                <Button variant="ghost" size="sm" onClick={() => handleDeleteWord(list.id, word.id)} aria-label="Delete word" className="ml-2 shrink-0">
+                                    <Trash2 className="h-3 w-3" />
+                                </Button>
                             </div>
-                            <Button variant="ghost" size="sm" onClick={() => handleDeleteWord(list.id, word.id)} aria-label="Delete word">
-                                <Trash2 className="h-3 w-3" />
-                            </Button>
+                            {word.example && (
+                                <TextWithTranslation 
+                                    textContent={word.example} 
+                                    textDisplayClassName="block text-xs text-muted-foreground pl-2 italic mt-1"
+                                    wrapperClassName="mt-1"
+                                />
+                            )}
                         </li>
                         ))}
                     </ul>

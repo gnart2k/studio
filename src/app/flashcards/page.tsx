@@ -2,20 +2,21 @@
 "use client";
 
 import React, { useState, useContext, useEffect } from 'react';
-import { Card, CardContent, CardHeader, CardTitle, CardDescription, CardFooter } from '@/components/ui/card';
+import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { LanguageContext } from '@/components/layout/app-shell';
-import { ArrowLeft, ArrowRight, Copy, RefreshCw, Volume2, Eye, EyeOff } from 'lucide-react';
+import { ArrowLeft, ArrowRight, Copy, Volume2, Eye, EyeOff } from 'lucide-react';
 import Image from 'next/image';
+import TextWithTranslation from '@/components/shared/text-with-translation';
 
 interface Flashcard {
   id: string;
   word: string;
   definition: string;
   exampleSentence: string;
-  pronunciation?: string; // URL to audio file or text for TTS
-  image?: string; // URL to image
-  language: string; // This should match Language.label
+  pronunciation?: string; 
+  image?: string; 
+  language: string; 
 }
 
 const sampleFlashcards: Flashcard[] = [
@@ -40,7 +41,7 @@ export default function FlashcardsPage() {
   useEffect(() => {
     if(isMounted) {
         const filteredDeck = sampleFlashcards.filter(fc => fc.language === targetLearningLanguage.label);
-        setCurrentDeck(filteredDeck.length > 0 ? filteredDeck : sampleFlashcards.filter(fc => fc.language === 'English')); // Fallback to English if no cards for selected lang
+        setCurrentDeck(filteredDeck.length > 0 ? filteredDeck : sampleFlashcards.filter(fc => fc.language === 'English')); 
         setCurrentIndex(0);
         setIsFlipped(false);
     }
@@ -48,7 +49,7 @@ export default function FlashcardsPage() {
 
 
   if (!isMounted) {
-    return null; // Or a loading spinner
+    return null; 
   }
 
   const handleNext = () => {
@@ -68,14 +69,12 @@ export default function FlashcardsPage() {
   const handlePlayPronunciation = (textToSpeak: string) => {
     if ('speechSynthesis' in window && textToSpeak) {
       const utterance = new SpeechSynthesisUtterance(textToSpeak);
-      // Use targetLearningLanguage.value which is the language code (e.g., "en", "es")
       utterance.lang = currentDeck[currentIndex]?.language ? targetLearningLanguage.value : 'en';
       speechSynthesis.speak(utterance);
     } else {
       alert("Text-to-speech is not supported in your browser or no pronunciation available.");
     }
   };
-
 
   const currentCard = currentDeck[currentIndex];
 
@@ -110,7 +109,7 @@ export default function FlashcardsPage() {
             </div>
           </div>
           <CardDescription>
-            Click the card to flip it. Use arrows to navigate.
+            Click the card to flip it. Use arrows to navigate. Highlight text to translate.
           </CardDescription>
         </CardHeader>
       </Card>
@@ -130,7 +129,10 @@ export default function FlashcardsPage() {
             {currentCard.image && (
                  <Image src={currentCard.image} alt={currentCard.word} width={150} height={100} className="mb-4 rounded-md object-cover" data-ai-hint="object illustration"/>
             )}
-            <h2 className="font-headline text-5xl mb-4 text-primary">{currentCard.word}</h2>
+            <TextWithTranslation 
+              textContent={currentCard.word} 
+              textDisplayClassName="font-headline text-5xl mb-4 text-primary" 
+            />
             <Button variant="ghost" size="icon" onClick={(e) => { e.stopPropagation(); handlePlayPronunciation(currentCard.word); }} aria-label="Play pronunciation">
                 <Volume2 className="h-6 w-6" />
             </Button>
@@ -139,8 +141,14 @@ export default function FlashcardsPage() {
 
           {/* Back of the card */}
           <div className="absolute w-full h-full backface-hidden rotate-y-180 bg-card rounded-xl p-6 flex flex-col items-center justify-center text-center border">
-            <p className="text-2xl font-semibold mb-2 text-primary">{currentCard.definition}</p>
-            <p className="text-muted-foreground italic mb-4">{currentCard.exampleSentence}</p>
+            <TextWithTranslation 
+              textContent={currentCard.definition}
+              textDisplayClassName="text-2xl font-semibold mb-2 text-primary"
+            />
+            <TextWithTranslation
+              textContent={currentCard.exampleSentence}
+              textDisplayClassName="text-muted-foreground italic mb-4"
+            />
              <Button variant="ghost" size="icon" onClick={(e) => { e.stopPropagation(); handlePlayPronunciation(currentCard.exampleSentence); }} aria-label="Play example sentence pronunciation">
                 <Volume2 className="h-6 w-6" />
             </Button>

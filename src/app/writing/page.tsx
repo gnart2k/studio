@@ -9,15 +9,15 @@ import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/textarea';
 import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { Card, CardContent, CardHeader, CardTitle, CardDescription, CardFooter } from '@/components/ui/card';
+import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { useToast } from '@/hooks/use-toast';
 import { LanguageContext } from '@/components/layout/app-shell';
-import { generateWritingPrompts, GenerateWritingPromptsInput, GenerateWritingPromptsOutput } from '@/ai/flows/generate-writing-prompts';
-import { getWritingFeedback, GetWritingFeedbackInput, GetWritingFeedbackOutput } from '@/ai/flows/feedback-on-writing';
+import { generateWritingPrompts, GenerateWritingPromptsInput } from '@/ai/flows/generate-writing-prompts';
+import { getWritingFeedback, GetWritingFeedbackInput } from '@/ai/flows/feedback-on-writing';
 import { Loader2, Sparkles, PenSquare, Edit3, MessageSquare } from 'lucide-react';
 import { Input } from '@/components/ui/input'; 
 import { ScrollArea } from '@/components/ui/scroll-area';
-
+import TextWithTranslation from '@/components/shared/text-with-translation';
 
 const proficiencyLevels = [
   { value: 'beginner', label: 'Beginner' },
@@ -125,7 +125,7 @@ export default function WritingPage() {
             <CardTitle className="font-headline text-3xl">Writing Practice</CardTitle>
           </div>
           <CardDescription>
-            Generate writing prompts for <span className="font-semibold">{targetLearningLanguage.label}</span> and get AI-powered feedback.
+            Generate writing prompts for <span className="font-semibold">{targetLearningLanguage.label}</span> and get AI-powered feedback. Highlight text in prompts or feedback to translate.
           </CardDescription>
         </CardHeader>
         <CardContent>
@@ -190,7 +190,7 @@ export default function WritingPage() {
                     }}
                     className="w-full text-left justify-start h-auto py-2"
                   >
-                    {prompt}
+                    <TextWithTranslation textContent={prompt} allowTranslation={selectedPrompt !== prompt} />
                   </Button>
                 ))}
                 </div>
@@ -204,7 +204,6 @@ export default function WritingPage() {
             </div>
           )}
 
-
           {selectedPrompt && (
             <Card className="bg-background shadow-md">
               <CardHeader>
@@ -212,7 +211,13 @@ export default function WritingPage() {
                     <Edit3 className="h-6 w-6 text-primary" />
                     <CardTitle className="font-headline text-2xl">Your Writing Space</CardTitle>
                 </div>
-                <CardDescription className="text-base">Respond to the prompt: <span className="font-semibold italic">"{selectedPrompt}"</span></CardDescription>
+                <CardDescription className="text-base">
+                  Respond to the prompt:{" "}
+                  <TextWithTranslation 
+                    textContent={`"${selectedPrompt}"`}
+                    textDisplayClassName="font-semibold italic"
+                  />
+                </CardDescription>
               </CardHeader>
               <CardContent>
                 <form onSubmit={writingForm.handleSubmit(onGetFeedback)} className="space-y-4">
@@ -255,7 +260,10 @@ export default function WritingPage() {
               </CardHeader>
               <CardContent>
                 <ScrollArea className="h-60 rounded-md border p-4 bg-muted/30">
-                  <div className="whitespace-pre-wrap text-sm leading-relaxed">{feedback}</div>
+                  <TextWithTranslation 
+                    textContent={feedback} 
+                    textDisplayClassName="whitespace-pre-wrap text-sm leading-relaxed"
+                  />
                 </ScrollArea>
               </CardContent>
             </Card>
