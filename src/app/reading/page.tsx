@@ -46,9 +46,7 @@ export default function ReadingPage() {
 
   const handleLoadSampleText = () => {
     setText(sampleTextDb[targetLearningLanguage.value] || sampleTextDb.en);
-    setSelectedWord('');
-    setTranslations(null);
-    setPopoverOpenState(false);
+    handlePopoverOpenChange(false); // Close popover and clear state
   };
 
   const handlePopoverOpenChange = useCallback((open: boolean) => {
@@ -58,6 +56,7 @@ export default function ReadingPage() {
       setTranslations(null);
     }
   }, []);
+
 
   const handleTranslate = useCallback(() => {
     if (!selectedWord || !text || !primaryLanguage || !targetLearningLanguage) return;
@@ -82,7 +81,7 @@ export default function ReadingPage() {
           title: "Error",
           description: "Failed to translate vocabulary. Please try again.",
         });
-        setTranslations(null);
+        setTranslations(null); // Ensure translations are cleared on error
       }
     });
   }, [selectedWord, text, primaryLanguage, secondaryLanguage, targetLearningLanguage, toast, startTransition]);
@@ -90,45 +89,45 @@ export default function ReadingPage() {
   const handleMouseUp = useCallback(() => {
     const currentTextDisplay = textDisplayRef.current;
     if (!currentTextDisplay) return;
-
+  
     const selection = window.getSelection();
-
-    let shouldOpenPopover = false;
-    let newSelectedText = "";
-
-    if (selection && selection.rangeCount > 0) {
-      const range = selection.getRangeAt(0);
-      let commonAncestor = range.commonAncestorContainer;
-      if (commonAncestor) {
-        if (commonAncestor.nodeType !== Node.ELEMENT_NODE) {
-          commonAncestor = commonAncestor.parentNode;
-        }
-        // Check if selection is within our text display div
-        if (commonAncestor && currentTextDisplay.contains(commonAncestor)) {
-          const highlightedText = selection.toString().trim();
-          if (highlightedText.length > 0) { // Actual text is highlighted
-            shouldOpenPopover = true;
-            newSelectedText = highlightedText;
-          }
-        }
-      }
+    if (!selection || selection.rangeCount === 0) {
+      // No selection or range, if popover is open, close it.
+      if (popoverOpenState) handlePopoverOpenChange(false);
+      return;
     }
-
-    if (shouldOpenPopover) {
-      if (selectedWord !== newSelectedText || !popoverOpenState) {
-        setSelectedWord(newSelectedText);
-        setTranslations(null); // Clear previous translations
-        setPopoverOpenState(true); // Open popover
+  
+    const range = selection.getRangeAt(0);
+    let commonAncestor = range.commonAncestorContainer;
+  
+    // Ensure commonAncestor is an Element node and is within our textDisplayRef
+    if (commonAncestor.nodeType === Node.TEXT_NODE) {
+      commonAncestor = commonAncestor.parentNode;
+    }
+    if (!(commonAncestor instanceof Element && currentTextDisplay.contains(commonAncestor))) {
+      // Selection is outside our target area, if popover is open, close it.
+      if (popoverOpenState) handlePopoverOpenChange(false);
+      return;
+    }
+  
+    const highlightedText = selection.toString().trim();
+  
+    if (highlightedText.length > 0) {
+      // This is a highlight
+      if (selectedWord !== highlightedText || !popoverOpenState) {
+        setSelectedWord(highlightedText);
+        setTranslations(null); // Clear previous translations for the new word
+        setPopoverOpenState(true); // Open/re-open popover for the new selection
       }
     } else {
-      // No valid highlight, or click happened outside designated area
+      // This is a click inside the text area without a highlight, or a deselection
+      // If the popover is open, close it using the shared handler.
       if (popoverOpenState) {
-        setPopoverOpenState(false); // Close if it was open
-        // handlePopoverOpenChange will be called by Popover's onOpenChange for cleanup
+        handlePopoverOpenChange(false);
       }
     }
-  }, [popoverOpenState, selectedWord, textDisplayRef]);
-
+  }, [popoverOpenState, selectedWord, textDisplayRef, handlePopoverOpenChange]);
+  
 
   useEffect(() => {
     document.addEventListener('mouseup', handleMouseUp);
@@ -164,7 +163,7 @@ export default function ReadingPage() {
               value={text}
               onChange={(e) => {
                 setText(e.target.value);
-                handlePopoverOpenChange(false);
+                handlePopoverOpenChange(false); // Close popover and clear state
               }}
               placeholder={`Enter text in ${targetLearningLanguage.label}...`}
               rows={10}
@@ -203,7 +202,7 @@ export default function ReadingPage() {
                   {text}
                 </div>
               </PopoverTrigger>
-              <PopoverContent className="w-80" side="bottom" align="start">
+              <PopoverContent className="w-80" side="bottom" align="start" >
                 <div className="grid gap-4">
                   <div className="space-y-2">
                     <h4 className="font-medium leading-none text-primary">Translate: "{selectedWord}"</h4>
@@ -224,20 +223,23 @@ export default function ReadingPage() {
                           <span>{translation}</span>
                         </div>
                       ))}
-                      {Object.keys(translations).length === 0 && !isPending && <p className="text-sm text-muted-foreground">No translations found for this word, or an error occurred.</p>}
+                      {Object.keys(translations).length === 0 && !isPending && <p className="text-sm text-muted-foreground">No translations found, or an error occurred.</p>}
                     </div>
                   ) : (
-                     selectedWord && !isPending && <p className="text-sm text-muted-foreground">Preparing to translate... If this persists, there might be an issue.</p>
+                     selectedWord && !isPending && <p className="text-sm text-muted-foreground">Preparing to translate...</p>
                   )}
                    {!selectedWord && !isPending && !popoverOpenState && ( 
-                    <p className="text-sm text-muted-foreground">Select text to see translations.</p>
+                    <p className="text-sm text-muted-foreground">Highlight text to see translations.</p>
                   )}
+                   {popoverOpenState && !selectedWord && !isPending && (
+                    <p className="text-sm text-muted-foreground">No text selected for translation.</p>
+                   )}
                 </div>
               </PopoverContent>
             </Popover>
             {!popoverOpenState && (
                 <p className="mt-2 text-sm text-muted-foreground">
-                    Hint: Select any text in the reading material above to translate it.
+                    Hint: Highlight any text in the reading material above to translate it.
                 </p>
             )}
           </CardContent>
