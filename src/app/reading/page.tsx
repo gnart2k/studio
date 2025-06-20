@@ -59,6 +59,35 @@ export default function ReadingPage() {
     }
   }, []);
 
+  const handleTranslate = useCallback(() => {
+    if (!selectedWord || !text || !primaryLanguage || !targetLearningLanguage) return;
+
+    startTransition(async () => {
+      try {
+        const uniqueOtherLangs = Array.from(new Set([secondaryLanguage?.value, targetLearningLanguage.value].filter(Boolean)))
+                                      .filter(lang => lang !== primaryLanguage.value) as string[];
+
+        const input: TranslateVocabularyInput = {
+          text: text,
+          word: selectedWord,
+          primaryLanguage: primaryLanguage.value,
+          otherLanguages: uniqueOtherLangs,
+        };
+        const result = await translateVocabulary(input);
+        setTranslations(result.translations);
+      } catch (error) {
+        console.error("Failed to translate vocabulary:", error);
+        toast({
+          variant: "destructive",
+          title: "Error",
+          description: "Failed to translate vocabulary. Please try again.",
+        });
+        setTranslations(null);
+        // Do not close popover here, user might want to try again or see the error.
+      }
+    });
+  }, [selectedWord, text, primaryLanguage, secondaryLanguage, targetLearningLanguage, toast, startTransition]);
+
   useEffect(() => {
     const currentTextDisplayRef = textDisplayRef.current;
 
@@ -79,15 +108,17 @@ export default function ReadingPage() {
       }
 
       if (isSelectionInTextDisplay) {
-          const selectedText = selection!.toString().trim();
-          if (selectedText && selectedText.length > 0) {
-              if (selectedWord !== selectedText || !popoverOpenState) {
-                  setSelectedWord(selectedText);
+          const currentSelectedText = selection!.toString().trim();
+          if (currentSelectedText && currentSelectedText.length > 0) {
+              if (selectedWord !== currentSelectedText || !popoverOpenState) {
+                  setSelectedWord(currentSelectedText);
+                  setTranslations(null); // Clear previous translations
                   setPopoverOpenState(true);
               }
           } else {
+              // If selection is empty (e.g. a click) and popover is open, close it.
               if (popoverOpenState) {
-                  setPopoverOpenState(false);
+                  setPopoverOpenState(false); // This will trigger handlePopoverOpenChange
               }
           }
       }
@@ -97,36 +128,16 @@ export default function ReadingPage() {
     return () => {
       document.removeEventListener('mouseup', handleMouseUp);
     };
-  }, [selectedWord, popoverOpenState]);
+  }, [selectedWord, popoverOpenState, handlePopoverOpenChange]); // Added handlePopoverOpenChange
 
-  const handleTranslate = () => {
-    if (!selectedWord || !text) return;
+  useEffect(() => {
+    // Trigger translation when popover opens with a selected word,
+    // and we don't have translations yet, and not already pending.
+    if (popoverOpenState && selectedWord && !translations && !isPending) {
+      handleTranslate();
+    }
+  }, [popoverOpenState, selectedWord, translations, isPending, handleTranslate]);
 
-    startTransition(async () => {
-      try {
-        const uniqueOtherLangs = Array.from(new Set([secondaryLanguage.value, targetLearningLanguage.value]))
-                                      .filter(lang => lang !== primaryLanguage.value);
-
-        const input: TranslateVocabularyInput = {
-          text: text,
-          word: selectedWord,
-          primaryLanguage: primaryLanguage.value,
-          otherLanguages: uniqueOtherLangs,
-        };
-        const result = await translateVocabulary(input);
-        setTranslations(result.translations);
-      } catch (error) {
-        console.error("Failed to translate vocabulary:", error);
-        toast({
-          variant: "destructive",
-          title: "Error",
-          description: "Failed to translate vocabulary. Please try again.",
-        });
-        setTranslations(null);
-        setPopoverOpenState(false);
-      }
-    });
-  };
 
   return (
     <div className="space-y-8">
@@ -189,7 +200,7 @@ export default function ReadingPage() {
                   {text}
                 </div>
               </PopoverTrigger>
-              <PopoverContent className="w-80" onOpenAutoFocus={handleTranslate} side="bottom" align="start">
+              <PopoverContent className="w-80" side="bottom" align="start">
                 <div className="grid gap-4">
                   <div className="space-y-2">
                     <h4 className="font-medium leading-none text-primary">Translate: "{selectedWord}"</h4>
@@ -206,14 +217,17 @@ export default function ReadingPage() {
                     <div className="grid gap-2">
                       {Object.entries(translations).map(([lang, translation]) => (
                         <div key={lang} className="flex justify-between items-center text-sm p-2 bg-muted/50 rounded-md">
-                          <span className="font-semibold capitalize">{lang}:</span>
+                          <span className="font-semibold capitalize">{(availableLanguages.find(l => l.value === lang) || {label: lang}).label}:</span>
                           <span>{translation}</span>
                         </div>
                       ))}
-                      {Object.keys(translations).length === 0 && <p className="text-sm text-muted-foreground">No translations found for this word.</p>}
+                      {Object.keys(translations).length === 0 && !isPending && <p className="text-sm text-muted-foreground">No translations found for this word.</p>}
                     </div>
                   ) : (
-                     <p className="text-sm text-muted-foreground">Select text to see translations.</p>
+                     selectedWord && !isPending && <p className="text-sm text-muted-foreground">Preparing to translate...</p>
+                  )}
+                   {!selectedWord && !isPending && (
+                    <p className="text-sm text-muted-foreground">Select text to see translations.</p>
                   )}
                 </div>
               </PopoverContent>
