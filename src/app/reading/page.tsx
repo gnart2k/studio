@@ -5,6 +5,7 @@ import React, { useState, useContext, useTransition, useEffect, useRef } from 'r
 import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/textarea';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
+import { Label } from '@/components/ui/label'; // Added import
 import { useToast } from '@/hooks/use-toast';
 import { LanguageContext } from '@/components/layout/app-shell';
 import { translateVocabulary, TranslateVocabularyInput, TranslateVocabularyOutput } from '@/ai/flows/translate-vocabulary';
@@ -175,3 +176,4 @@ export default function ReadingPage() {
     </div>
   );
 }
+
