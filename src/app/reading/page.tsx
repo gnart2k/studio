@@ -9,7 +9,7 @@ import { Label } from '@/components/ui/label';
 import { useToast } from '@/hooks/use-toast';
 import { LanguageContext } from '@/components/layout/app-shell';
 import { translateVocabulary, TranslateVocabularyInput, TranslateVocabularyOutput } from '@/ai/flows/translate-vocabulary';
-import { Loader2, BookOpen, Languages, FileText, UploadCloud } from 'lucide-react';
+import { Loader2, BookOpen, FileText, UploadCloud } from 'lucide-react';
 import {
   Popover,
   PopoverContent,
@@ -24,7 +24,7 @@ const sampleTextDb = {
   ja: "いろはにほへと ちりぬるを わかよたれそ つねならむ うゐのおくやま けふこえて あたきゆめみし ゑひもせすん。新しい言語を学ぶのは難しいかもしれませんが、非常にやりがいのあることでもあります。毎日練習してスキルを向上させましょう。",
   ko: "키스의 고유조건은 입술끼리 만나야 하고 특별한 기술은 필요치 않다. 새로운 언어를 배우는 것은 어려울 수 있지만, 매우 보람 있는 일이기도 합니다. 매일 연습하여 실력을 향상시키세요.",
   it: "Quel piccolo zavaglio scrisse, ahimè, fra le scatole una piccola dedica. Quel fez sghembo copre davanti. Imparare nuove lingue può essere impegnativo, ma anche molto gratificante. Esercitati quotidianamente per migliorare le tue capacità.",
-  pt: "Um pequeno jabuti xereta viu dez cegonhas felizes. O rápido propósito de Vanda prendeu Mário na cama. Aprender novas línguas pode ser desafiador, mas também muito recompensador. Pratique diariamente para melhorar suas habilidades.",
+  pt: "Um pequeno jabuti xereta viu dez cegonhas felizes. O rápido propósito de Vanda prendeu Mário na cama. Aprender novas línguas pode ser desafiador, mas também muito recompensador. Pratique diariamente para mejorar suas habilidades.",
 } as Record<string, string>;
 
 export default function ReadingPage() {
@@ -59,34 +59,58 @@ export default function ReadingPage() {
     }
   }, []);
 
-  const handleWordHover = (wordSegment: string) => {
-    const trimmedWord = wordSegment.trim().replace(/[.,;:!?]$/, ''); // Basic punctuation removal
-    if (!trimmedWord) return;
-    
-    if (selectedWord === trimmedWord && popoverOpenState) return;
+  useEffect(() => {
+    const currentTextDisplayRef = textDisplayRef.current;
 
-    setSelectedWord(trimmedWord);
-    setPopoverOpenState(true); 
-    // handleTranslate will be called by onOpenAutoFocus on PopoverContent
-  };
+    const handleMouseUp = () => {
+      if (!currentTextDisplayRef) return;
+
+      const selection = window.getSelection();
+      let isSelectionInTextDisplay = false;
+      if (selection && selection.rangeCount > 0) {
+          const range = selection.getRangeAt(0);
+          let commonAncestor = range.commonAncestorContainer;
+          if (commonAncestor.nodeType !== Node.ELEMENT_NODE) {
+              commonAncestor = commonAncestor.parentNode!;
+          }
+          if (commonAncestor && currentTextDisplayRef.contains(commonAncestor)) {
+              isSelectionInTextDisplay = true;
+          }
+      }
+
+      if (isSelectionInTextDisplay) {
+          const selectedText = selection!.toString().trim();
+          if (selectedText && selectedText.length > 0) {
+              if (selectedWord !== selectedText || !popoverOpenState) {
+                  setSelectedWord(selectedText);
+                  setPopoverOpenState(true);
+              }
+          } else {
+              if (popoverOpenState) {
+                  setPopoverOpenState(false);
+              }
+          }
+      }
+    };
+
+    document.addEventListener('mouseup', handleMouseUp);
+    return () => {
+      document.removeEventListener('mouseup', handleMouseUp);
+    };
+  }, [selectedWord, popoverOpenState]);
 
   const handleTranslate = () => {
     if (!selectedWord || !text) return;
 
     startTransition(async () => {
       try {
-        const otherLangsForTranslation = [secondaryLanguage.value, targetLearningLanguage.value];
-        // Ensure targetLearningLanguage is included if it's different from primary/secondary
-        // and also different from the word's own language (which is targetLearningLanguage)
-        // For simplicity, we just pass primary, secondary, and target. The LLM should handle it.
-        
-        const uniqueOtherLangs = Array.from(new Set(otherLangsForTranslation))
+        const uniqueOtherLangs = Array.from(new Set([secondaryLanguage.value, targetLearningLanguage.value]))
                                       .filter(lang => lang !== primaryLanguage.value);
 
         const input: TranslateVocabularyInput = {
-          text: text, // Context text is in targetLearningLanguage
+          text: text,
           word: selectedWord,
-          primaryLanguage: primaryLanguage.value, 
+          primaryLanguage: primaryLanguage.value,
           otherLanguages: uniqueOtherLangs,
         };
         const result = await translateVocabulary(input);
@@ -99,7 +123,7 @@ export default function ReadingPage() {
           description: "Failed to translate vocabulary. Please try again.",
         });
         setTranslations(null);
-        setPopoverOpenState(false); // Close popover on error
+        setPopoverOpenState(false);
       }
     });
   };
@@ -113,7 +137,7 @@ export default function ReadingPage() {
             <CardTitle className="font-headline text-3xl">Reading Comprehension</CardTitle>
           </div>
           <CardDescription>
-            Read texts in <span className="font-semibold">{targetLearningLanguage.label}</span>. Hover over any word to get instant translations.
+            Read texts in <span className="font-semibold">{targetLearningLanguage.label}</span>. Select (highlight) any text to get instant translations.
           </CardDescription>
         </CardHeader>
         <CardContent className="space-y-6">
@@ -122,7 +146,12 @@ export default function ReadingPage() {
             <Textarea
               id="readingText"
               value={text}
-              onChange={(e) => setText(e.target.value)}
+              onChange={(e) => {
+                setText(e.target.value);
+                setPopoverOpenState(false); 
+                setSelectedWord('');
+                setTranslations(null);
+              }}
               placeholder={`Enter text in ${targetLearningLanguage.label}...`}
               rows={10}
               className="text-base leading-relaxed p-4 rounded-md shadow-inner bg-muted/30"
@@ -145,7 +174,7 @@ export default function ReadingPage() {
         <Card className="shadow-lg">
           <CardHeader>
             <CardTitle className="font-headline text-2xl">Your Reading Material</CardTitle>
-            <CardDescription>Hover over a word in the text below to translate it to <span className="font-semibold">{primaryLanguage.label}</span> and other selected languages.</CardDescription>
+            <CardDescription>Select text below to translate it to <span className="font-semibold">{primaryLanguage.label}</span> and other selected languages.</CardDescription>
           </CardHeader>
           <CardContent>
             <Popover open={popoverOpenState} onOpenChange={handlePopoverOpenChange}>
@@ -157,17 +186,7 @@ export default function ReadingPage() {
                   aria-multiline="true"
                   tabIndex={0}
                 >
-                  {text.split(/([^\p{L}\p{N}']+)/u).map((segment, index) => 
-                    !/[\p{L}\p{N}']+/u.test(segment) ? segment : ( // If not word-like, render as is
-                      <span 
-                        key={index} 
-                        className={selectedWord && segment.trim().toLowerCase() === selectedWord.toLowerCase() && popoverOpenState ? "bg-accent/30 rounded px-0.5" : "hover:bg-accent/20 rounded px-0.5"}
-                        onMouseEnter={() => handleWordHover(segment)}
-                      >
-                        {segment}
-                      </span>
-                    )
-                  )}
+                  {text}
                 </div>
               </PopoverTrigger>
               <PopoverContent className="w-80" onOpenAutoFocus={handleTranslate} side="bottom" align="start">
@@ -194,14 +213,14 @@ export default function ReadingPage() {
                       {Object.keys(translations).length === 0 && <p className="text-sm text-muted-foreground">No translations found for this word.</p>}
                     </div>
                   ) : (
-                     <p className="text-sm text-muted-foreground">Hover over a word to see translations.</p>
+                     <p className="text-sm text-muted-foreground">Select text to see translations.</p>
                   )}
                 </div>
               </PopoverContent>
             </Popover>
             {!popoverOpenState && (
                 <p className="mt-2 text-sm text-muted-foreground">
-                    Hint: Hover over a word in the text above to translate it.
+                    Hint: Select any text in the reading material above to translate it.
                 </p>
             )}
           </CardContent>
@@ -210,3 +229,5 @@ export default function ReadingPage() {
     </div>
   );
 }
+
+    
