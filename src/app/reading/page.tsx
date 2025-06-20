@@ -1,11 +1,11 @@
 
 "use client";
 
-import React, { useState, useContext, useTransition, useEffect, useRef } from 'react';
+import React, { useState, useContext, useTransition, useEffect, useRef, useCallback } from 'react';
 import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/textarea';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
-import { Label } from '@/components/ui/label'; // Added import
+import { Label } from '@/components/ui/label';
 import { useToast } from '@/hooks/use-toast';
 import { LanguageContext } from '@/components/layout/app-shell';
 import { translateVocabulary, TranslateVocabularyInput, TranslateVocabularyOutput } from '@/ai/flows/translate-vocabulary';
@@ -30,24 +30,42 @@ export default function ReadingPage() {
   const [selectedWord, setSelectedWord] = useState('');
   const [translations, setTranslations] = useState<TranslateVocabularyOutput['translations'] | null>(null);
   const textDisplayRef = useRef<HTMLDivElement>(null);
+  const [popoverOpenState, setPopoverOpenState] = useState(false);
 
   useEffect(() => {
     // @ts-ignore
     setText(sampleText[selectedLanguage.value] || sampleText.en);
     setSelectedWord('');
     setTranslations(null);
+    setPopoverOpenState(false);
   }, [selectedLanguage]);
 
-  const handleTextSelection = () => {
-    const selection = window.getSelection();
-    if (selection && selection.toString().trim().length > 0) {
-      const word = selection.toString().trim().split(' ')[0]; // Take the first word if multiple are selected
-      setSelectedWord(word);
-      // The Popover should be triggered manually or its open state controlled
-    } else {
+  const handleLoadSampleText = () => {
+    // @ts-ignore
+    setText(sampleText[selectedLanguage.value] || sampleText.en);
+    setSelectedWord('');
+    setTranslations(null);
+    setPopoverOpenState(false);
+  };
+
+  const handlePopoverOpenChange = useCallback((open: boolean) => {
+    setPopoverOpenState(open);
+    if (!open) {
       setSelectedWord('');
       setTranslations(null);
     }
+  }, []);
+
+  const handleWordHover = (wordSegment: string) => {
+    const trimmedWord = wordSegment.trim();
+    if (!trimmedWord) return;
+    
+    // If already hovering the same word and popover is open, do nothing to prevent re-fetch
+    if (selectedWord === trimmedWord && popoverOpenState) return;
+
+    setSelectedWord(trimmedWord);
+    setPopoverOpenState(true);
+    // handleTranslate will be called by onOpenAutoFocus on PopoverContent
   };
 
   const handleTranslate = () => {
@@ -58,8 +76,8 @@ export default function ReadingPage() {
         const input: TranslateVocabularyInput = {
           text: text,
           word: selectedWord,
-          primaryLanguage: 'en', // Assuming English is the primary language for translation output
-          otherLanguages: ['es', 'fr'], // Example other languages for translation
+          primaryLanguage: 'en', 
+          otherLanguages: ['es', 'fr'], 
         };
         const result = await translateVocabulary(input);
         setTranslations(result.translations);
@@ -84,7 +102,7 @@ export default function ReadingPage() {
             <CardTitle className="font-headline text-3xl">Reading Comprehension</CardTitle>
           </div>
           <CardDescription>
-            Read texts in <span className="font-semibold">{selectedLanguage.label}</span>. Select any word to get instant translations.
+            Read texts in <span className="font-semibold">{selectedLanguage.label}</span>. Hover over any word to get instant translations.
           </CardDescription>
         </CardHeader>
         <CardContent className="space-y-6">
@@ -101,7 +119,7 @@ export default function ReadingPage() {
           </div>
           
           <div className="flex gap-4">
-            <Button variant="outline" className="w-full md:w-auto">
+            <Button variant="outline" className="w-full md:w-auto" onClick={handleLoadSampleText}>
                 <FileText className="mr-2 h-4 w-4" /> Load Sample Text
             </Button>
              <Button variant="outline" className="w-full md:w-auto" disabled>
@@ -116,64 +134,70 @@ export default function ReadingPage() {
         <Card className="shadow-lg">
           <CardHeader>
             <CardTitle className="font-headline text-2xl">Your Reading Material</CardTitle>
-            <CardDescription>Select a word in the text below to translate it.</CardDescription>
+            <CardDescription>Hover over a word in the text below to translate it.</CardDescription>
           </CardHeader>
           <CardContent>
-            <Popover onOpenChange={(open) => !open && setTranslations(null)}>
+            <Popover open={popoverOpenState} onOpenChange={handlePopoverOpenChange}>
               <PopoverTrigger asChild>
                 <div
                   ref={textDisplayRef}
-                  onMouseUp={handleTextSelection}
-                  onTouchEnd={handleTextSelection}
-                  className="p-4 border rounded-md text-lg leading-relaxed cursor-text select-text bg-background shadow-sm"
+                  className="p-4 border rounded-md text-lg leading-relaxed cursor-default select-text bg-background shadow-sm"
                   role="textbox"
                   aria-multiline="true"
                   tabIndex={0}
                 >
                   {text.split(/(\s+)/).map((segment, index) => 
                     /\s+/.test(segment) ? segment : (
-                      <span key={index} className={selectedWord && segment.toLowerCase().startsWith(selectedWord.toLowerCase()) ? "bg-accent/30 rounded px-0.5" : ""}>
+                      <span 
+                        key={index} 
+                        className={selectedWord && segment.trim().toLowerCase() === selectedWord.toLowerCase() && popoverOpenState ? "bg-accent/30 rounded px-0.5" : ""}
+                        onMouseEnter={() => handleWordHover(segment)}
+                      >
                         {segment}
                       </span>
                     )
                   )}
                 </div>
               </PopoverTrigger>
-              {selectedWord && (
-                <PopoverContent className="w-80" onOpenAutoFocus={handleTranslate}>
-                  <div className="grid gap-4">
-                    <div className="space-y-2">
-                      <h4 className="font-medium leading-none text-primary">Translate: "{selectedWord}"</h4>
-                      <p className="text-sm text-muted-foreground">
-                        Translations for the selected word.
-                      </p>
-                    </div>
-                    {isPending ? (
-                      <div className="flex items-center justify-center p-4">
-                        <Loader2 className="h-6 w-6 animate-spin text-primary" />
-                        <span className="ml-2">Translating...</span>
-                      </div>
-                    ) : translations ? (
-                      <div className="grid gap-2">
-                        {Object.entries(translations).map(([lang, translation]) => (
-                          <div key={lang} className="flex justify-between items-center text-sm p-2 bg-muted/50 rounded-md">
-                            <span className="font-semibold capitalize">{lang}:</span>
-                            <span>{translation}</span>
-                          </div>
-                        ))}
-                      </div>
-                    ) : (
-                       <p className="text-sm text-muted-foreground">Click to translate.</p>
-                    )}
+              {/* PopoverContent will only be rendered if popoverOpenState is true,
+                  and its content relies on selectedWord. Ensure selectedWord is set before/when popoverOpenState becomes true.
+              */}
+              <PopoverContent className="w-80" onOpenAutoFocus={handleTranslate}>
+                <div className="grid gap-4">
+                  <div className="space-y-2">
+                    <h4 className="font-medium leading-none text-primary">Translate: "{selectedWord}"</h4>
+                    <p className="text-sm text-muted-foreground">
+                      Translations for the selected word.
+                    </p>
                   </div>
-                </PopoverContent>
-              )}
+                  {isPending ? (
+                    <div className="flex items-center justify-center p-4">
+                      <Loader2 className="h-6 w-6 animate-spin text-primary" />
+                      <span className="ml-2">Translating...</span>
+                    </div>
+                  ) : translations ? (
+                    <div className="grid gap-2">
+                      {Object.entries(translations).map(([lang, translation]) => (
+                        <div key={lang} className="flex justify-between items-center text-sm p-2 bg-muted/50 rounded-md">
+                          <span className="font-semibold capitalize">{lang}:</span>
+                          <span>{translation}</span>
+                        </div>
+                      ))}
+                    </div>
+                  ) : (
+                     <p className="text-sm text-muted-foreground">Hover over a word to see translations.</p>
+                  )}
+                </div>
+              </PopoverContent>
             </Popover>
-            {!selectedWord && <p className="mt-2 text-sm text-muted-foreground">Hint: Highlight a word in the text above to see translation options.</p>}
+            {!popoverOpenState && (
+                <p className="mt-2 text-sm text-muted-foreground">
+                    Hint: Hover over a word in the text above to translate it.
+                </p>
+            )}
           </CardContent>
         </Card>
       )}
     </div>
   );
 }
-
