@@ -41,15 +41,17 @@ const prompt = ai.definePrompt({
 Text: {{{text}}}
 Word to translate: {{{word}}}
 Primary language: {{{primaryLanguage}}}
-Other languages: {{#each otherLanguages}}{{{this}}}, {{/each}}
+Other languages: {{#each otherLanguages}}{{{this}}}{{#unless @last}}, {{/unless}}{{/each}}
 
-Return a JSON object where the keys are language codes (e.g., 'en' for English, 'es' for Spanish) and the values are the translated words. Always include the primary language in the output.
+Return a JSON object conforming to the specified output schema. It should have a single top-level key "translations". The value of "translations" should be an object where each key is a language code (e.g., 'en' for English, 'es' for Spanish) and the value is the translated word in that language. Always include the primary language in the output.
 
 Example output:
 {
-  "en": "hello",
-  "es": "hola",
-  "fr": "bonjour"
+  "translations": {
+    "en": "hello",
+    "es": "hola",
+    "fr": "bonjour"
+  }
 }
 `,
 });
@@ -62,6 +64,10 @@ const translateVocabularyFlow = ai.defineFlow(
   },
   async input => {
     const {output} = await prompt(input);
-    return output!;
+    if (!output) {
+      throw new Error('Translation model did not return the expected output format.');
+    }
+    return output;
   }
 );
+
