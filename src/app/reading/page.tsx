@@ -87,51 +87,58 @@ export default function ReadingPage() {
     });
   }, [selectedWord, text, primaryLanguage, secondaryLanguage, targetLearningLanguage, toast, startTransition]);
 
+  const handleMouseUp = useCallback(() => {
+    const currentTextDisplay = textDisplayRef.current;
+    if (!currentTextDisplay) return;
+
+    const selection = window.getSelection();
+
+    let shouldOpenPopover = false;
+    let newSelectedText = "";
+
+    if (selection && selection.rangeCount > 0) {
+      const range = selection.getRangeAt(0);
+      let commonAncestor = range.commonAncestorContainer;
+      if (commonAncestor) {
+        if (commonAncestor.nodeType !== Node.ELEMENT_NODE) {
+          commonAncestor = commonAncestor.parentNode;
+        }
+        // Check if selection is within our text display div
+        if (commonAncestor && currentTextDisplay.contains(commonAncestor)) {
+          const highlightedText = selection.toString().trim();
+          if (highlightedText.length > 0) { // Actual text is highlighted
+            shouldOpenPopover = true;
+            newSelectedText = highlightedText;
+          }
+        }
+      }
+    }
+
+    if (shouldOpenPopover) {
+      if (selectedWord !== newSelectedText || !popoverOpenState) {
+        setSelectedWord(newSelectedText);
+        setTranslations(null); // Clear previous translations
+        setPopoverOpenState(true); // Open popover
+      }
+    } else {
+      // No valid highlight, or click happened outside designated area
+      if (popoverOpenState) {
+        setPopoverOpenState(false); // Close if it was open
+        // handlePopoverOpenChange will be called by Popover's onOpenChange for cleanup
+      }
+    }
+  }, [popoverOpenState, selectedWord, textDisplayRef]);
+
+
   useEffect(() => {
-    const currentTextDisplayRef = textDisplayRef.current;
-
-    const handleMouseUp = () => {
-      if (!currentTextDisplayRef) return;
-
-      const selection = window.getSelection();
-      let isSelectionInTextDisplay = false;
-      if (selection && selection.rangeCount > 0) {
-          const range = selection.getRangeAt(0);
-          let commonAncestor = range.commonAncestorContainer;
-          if (commonAncestor.nodeType !== Node.ELEMENT_NODE) {
-              commonAncestor = commonAncestor.parentNode!;
-          }
-          if (commonAncestor && currentTextDisplayRef.contains(commonAncestor)) {
-              isSelectionInTextDisplay = true;
-          }
-      }
-
-      if (isSelectionInTextDisplay) {
-          const currentSelectedText = selection!.toString().trim();
-          if (currentSelectedText && currentSelectedText.length > 0) {
-              // Check if the selection is different from the current or if popover is closed
-              if (selectedWord !== currentSelectedText || !popoverOpenState) {
-                  setSelectedWord(currentSelectedText);
-                  setTranslations(null); // Clear previous translations as new word is selected
-                  setPopoverOpenState(true); // Open popover for new selection
-              }
-          } else {
-              // If selection is empty (e.g. a click) and popover is open, close it.
-              if (popoverOpenState) {
-                  handlePopoverOpenChange(false); // Explicitly call to ensure cleanup
-              }
-          }
-      }
-    };
-
     document.addEventListener('mouseup', handleMouseUp);
     return () => {
       document.removeEventListener('mouseup', handleMouseUp);
     };
-  }, [selectedWord, popoverOpenState, handlePopoverOpenChange]);
+  }, [handleMouseUp]);
 
   useEffect(() => {
-    if (popoverOpenState && selectedWord && !translations && !isPending) {
+    if (popoverOpenState && selectedWord && selectedWord.length > 0 && !translations && !isPending) {
       handleTranslate();
     }
   }, [popoverOpenState, selectedWord, translations, isPending, handleTranslate]);
@@ -157,7 +164,7 @@ export default function ReadingPage() {
               value={text}
               onChange={(e) => {
                 setText(e.target.value);
-                handlePopoverOpenChange(false); // Close popover and clear state if text changes
+                handlePopoverOpenChange(false);
               }}
               placeholder={`Enter text in ${targetLearningLanguage.label}...`}
               rows={10}
@@ -192,7 +199,6 @@ export default function ReadingPage() {
                   role="textbox"
                   aria-multiline="true"
                   tabIndex={0}
-                  // No onMouseUp needed here directly, document listener handles it
                 >
                   {text}
                 </div>
@@ -223,7 +229,7 @@ export default function ReadingPage() {
                   ) : (
                      selectedWord && !isPending && <p className="text-sm text-muted-foreground">Preparing to translate... If this persists, there might be an issue.</p>
                   )}
-                   {!selectedWord && !isPending && !popoverOpenState && ( // only show this if popover is not open and no word selected
+                   {!selectedWord && !isPending && !popoverOpenState && ( 
                     <p className="text-sm text-muted-foreground">Select text to see translations.</p>
                   )}
                 </div>
@@ -240,5 +246,3 @@ export default function ReadingPage() {
     </div>
   );
 }
-
-    
