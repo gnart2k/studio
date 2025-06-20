@@ -7,7 +7,7 @@ import { Textarea } from '@/components/ui/textarea';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Label } from '@/components/ui/label';
 import { useToast } from '@/hooks/use-toast';
-import { LanguageContext } from '@/components/layout/app-shell';
+import { LanguageContext, Language } from '@/components/layout/app-shell';
 import { translateVocabulary, TranslateVocabularyInput, TranslateVocabularyOutput } from '@/ai/flows/translate-vocabulary';
 import { Loader2, BookOpen, FileText, UploadCloud } from 'lucide-react';
 import {
@@ -28,7 +28,7 @@ const sampleTextDb = {
 } as Record<string, string>;
 
 export default function ReadingPage() {
-  const { primaryLanguage, secondaryLanguage, targetLearningLanguage } = useContext(LanguageContext);
+  const { primaryLanguage, secondaryLanguage, targetLearningLanguage, availableLanguages } = useContext(LanguageContext);
   const { toast } = useToast();
   const [isPending, startTransition] = useTransition();
   const [text, setText] = useState('');
@@ -83,7 +83,6 @@ export default function ReadingPage() {
           description: "Failed to translate vocabulary. Please try again.",
         });
         setTranslations(null);
-        // Do not close popover here, user might want to try again or see the error.
       }
     });
   }, [selectedWord, text, primaryLanguage, secondaryLanguage, targetLearningLanguage, toast, startTransition]);
@@ -110,15 +109,16 @@ export default function ReadingPage() {
       if (isSelectionInTextDisplay) {
           const currentSelectedText = selection!.toString().trim();
           if (currentSelectedText && currentSelectedText.length > 0) {
+              // Check if the selection is different from the current or if popover is closed
               if (selectedWord !== currentSelectedText || !popoverOpenState) {
                   setSelectedWord(currentSelectedText);
-                  setTranslations(null); // Clear previous translations
-                  setPopoverOpenState(true);
+                  setTranslations(null); // Clear previous translations as new word is selected
+                  setPopoverOpenState(true); // Open popover for new selection
               }
           } else {
               // If selection is empty (e.g. a click) and popover is open, close it.
               if (popoverOpenState) {
-                  setPopoverOpenState(false); // This will trigger handlePopoverOpenChange
+                  handlePopoverOpenChange(false); // Explicitly call to ensure cleanup
               }
           }
       }
@@ -128,11 +128,9 @@ export default function ReadingPage() {
     return () => {
       document.removeEventListener('mouseup', handleMouseUp);
     };
-  }, [selectedWord, popoverOpenState, handlePopoverOpenChange]); // Added handlePopoverOpenChange
+  }, [selectedWord, popoverOpenState, handlePopoverOpenChange]);
 
   useEffect(() => {
-    // Trigger translation when popover opens with a selected word,
-    // and we don't have translations yet, and not already pending.
     if (popoverOpenState && selectedWord && !translations && !isPending) {
       handleTranslate();
     }
@@ -159,9 +157,7 @@ export default function ReadingPage() {
               value={text}
               onChange={(e) => {
                 setText(e.target.value);
-                setPopoverOpenState(false); 
-                setSelectedWord('');
-                setTranslations(null);
+                handlePopoverOpenChange(false); // Close popover and clear state if text changes
               }}
               placeholder={`Enter text in ${targetLearningLanguage.label}...`}
               rows={10}
@@ -196,6 +192,7 @@ export default function ReadingPage() {
                   role="textbox"
                   aria-multiline="true"
                   tabIndex={0}
+                  // No onMouseUp needed here directly, document listener handles it
                 >
                   {text}
                 </div>
@@ -221,12 +218,12 @@ export default function ReadingPage() {
                           <span>{translation}</span>
                         </div>
                       ))}
-                      {Object.keys(translations).length === 0 && !isPending && <p className="text-sm text-muted-foreground">No translations found for this word.</p>}
+                      {Object.keys(translations).length === 0 && !isPending && <p className="text-sm text-muted-foreground">No translations found for this word, or an error occurred.</p>}
                     </div>
                   ) : (
-                     selectedWord && !isPending && <p className="text-sm text-muted-foreground">Preparing to translate...</p>
+                     selectedWord && !isPending && <p className="text-sm text-muted-foreground">Preparing to translate... If this persists, there might be an issue.</p>
                   )}
-                   {!selectedWord && !isPending && (
+                   {!selectedWord && !isPending && !popoverOpenState && ( // only show this if popover is not open and no word selected
                     <p className="text-sm text-muted-foreground">Select text to see translations.</p>
                   )}
                 </div>
