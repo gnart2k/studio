@@ -10,10 +10,10 @@ import { LanguageContext } from '@/components/layout/app-shell';
 import Image from 'next/image';
 
 const featureCards = [
-  { title: 'Vocabulary Builder', description: 'Expand your lexicon with AI-powered lists and examples.', icon: ListChecks, href: '/vocabulary', cta: 'Explore Vocabulary', img: 'https://placehold.co/600x400.png', aiHint: 'books study' },
-  { title: 'Interactive Flashcards', description: 'Master words with engaging flashcards and pronunciation.', icon: Copy, href: '/flashcards', cta: 'Practice Flashcards', img: 'https://placehold.co/600x400.png', aiHint: 'cards learning' },
-  { title: 'Reading Comprehension', description: 'Improve understanding with texts and instant translations.', icon: BookOpen, href: '/reading', cta: 'Start Reading', img: 'https://placehold.co/600x400.png', aiHint: 'reading library' },
-  { title: 'Writing Practice', description: 'Hone your writing skills with AI prompts and feedback.', icon: PenSquare, href: '/writing', cta: 'Practice Writing', img: 'https://placehold.co/600x400.png', aiHint: 'writing desk' },
+  { title: 'Vocabulary Builder', description: 'Expand your lexicon with AI-powered lists and examples.', icon: ListChecks, href: '/vocabulary', cta: 'Explore Vocabulary', img: 'https://placehold.co/600x400.png', aiHint: 'dictionary book' },
+  { title: 'Interactive Flashcards', description: 'Master words with engaging flashcards and pronunciation.', icon: Copy, href: '/flashcards', cta: 'Practice Flashcards', img: 'https://placehold.co/600x400.png', aiHint: 'study cards' },
+  { title: 'Reading Comprehension', description: 'Improve understanding with texts and instant translations.', icon: BookOpen, href: '/reading', cta: 'Start Reading', img: 'https://placehold.co/600x400.png', aiHint: 'person reading' },
+  { title: 'Writing Practice', description: 'Hone your writing skills with AI prompts and feedback.', icon: PenSquare, href: '/writing', cta: 'Practice Writing', img: 'https://placehold.co/600x400.png', aiHint: 'pen paper' },
 ];
 
 const secondaryFeatures = [
@@ -28,24 +28,14 @@ export default function DashboardPage() {
 
   return (
     <div className="space-y-8">
-      <Card className="shadow-lg border-none bg-gradient-to-br from-primary to-blue-600 text-primary-foreground">
+      <Card className="shadow-md">
         <CardHeader>
-          <CardTitle className="font-headline text-4xl">Welcome to LinguaLeap!</CardTitle>
-          <CardDescription className="text-blue-100 text-lg">
+          <CardTitle className="font-headline text-3xl">Dashboard</CardTitle>
+          <CardDescription className="text-lg">
             You are currently learning <span className="font-semibold">{targetLearningLanguage.label}</span>.
-            Embark on your language journey with our tailored tools and resources.
+            Explore the features below to enhance your language skills.
           </CardDescription>
         </CardHeader>
-        <CardContent>
-          <p className="mb-6">
-            Explore various modules to enhance your vocabulary, reading, and writing skills. Let's leap into language learning!
-          </p>
-          <Link href="/vocabulary">
-            <Button variant="secondary" size="lg" className="bg-accent text-accent-foreground hover:bg-accent/90">
-              Get Started <ArrowRight className="ml-2 h-5 w-5" />
-            </Button>
-          </Link>
-        </CardContent>
       </Card>
 
       <section>
