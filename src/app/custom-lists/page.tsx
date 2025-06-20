@@ -35,7 +35,7 @@ interface CustomList {
 }
 
 export default function CustomListsPage() {
-  const { selectedLanguage } = useContext(LanguageContext);
+  const { targetLearningLanguage } = useContext(LanguageContext);
   const [lists, setLists] = useState<CustomList[]>([]);
   const [searchTerm, setSearchTerm] = useState('');
   const [editingList, setEditingList] = useState<CustomList | null>(null);
@@ -106,7 +106,7 @@ export default function CustomListsPage() {
             <CardTitle className="font-headline text-3xl">Custom Vocabulary Lists</CardTitle>
           </div>
           <CardDescription>
-            Create and manage your personalized vocabulary lists for <span className="font-semibold">{selectedLanguage.label}</span>.
+            Create and manage your personalized vocabulary lists for <span className="font-semibold">{targetLearningLanguage.label}</span>.
           </CardDescription>
         </CardHeader>
         <CardContent>

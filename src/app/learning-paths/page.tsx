@@ -64,7 +64,7 @@ const samplePaths: LearningPath[] = [
 
 
 export default function LearningPathsPage() {
-  const { selectedLanguage } = useContext(LanguageContext);
+  const { targetLearningLanguage } = useContext(LanguageContext);
 
   return (
     <div className="space-y-8">
@@ -75,7 +75,7 @@ export default function LearningPathsPage() {
             <CardTitle className="font-headline text-3xl">Learning Paths</CardTitle>
           </div>
           <CardDescription>
-            Follow structured learning paths tailored for <span className="font-semibold">{selectedLanguage.label}</span> to achieve your goals.
+            Follow structured learning paths tailored for <span className="font-semibold">{targetLearningLanguage.label}</span> to achieve your goals.
           </CardDescription>
         </CardHeader>
         <CardContent>

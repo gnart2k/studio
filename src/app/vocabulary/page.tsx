@@ -31,7 +31,7 @@ const formSchema = z.object({
 type VocabularyFormValues = z.infer<typeof formSchema>;
 
 export default function VocabularyPage() {
-  const { selectedLanguage } = useContext(LanguageContext);
+  const { targetLearningLanguage } = useContext(LanguageContext);
   const { toast } = useToast();
   const [isPending, startTransition] = useTransition();
   const [vocabularyList, setVocabularyList] = useState<GenerateVocabularyListOutput['vocabularyList'] | null>(null);
@@ -49,7 +49,7 @@ export default function VocabularyPage() {
     startTransition(async () => {
       try {
         const input: GenerateVocabularyListInput = {
-          language: selectedLanguage.label,
+          language: targetLearningLanguage.label,
           proficiencyLevel: data.proficiencyLevel,
           topic: data.topic,
           numberOfWords: data.numberOfWords,
@@ -58,7 +58,7 @@ export default function VocabularyPage() {
         setVocabularyList(result.vocabularyList);
         toast({
           title: "Vocabulary List Generated!",
-          description: `Successfully generated ${result.vocabularyList.length} words for ${selectedLanguage.label}.`,
+          description: `Successfully generated ${result.vocabularyList.length} words for ${targetLearningLanguage.label}.`,
         });
       } catch (error) {
         console.error("Failed to generate vocabulary list:", error);
@@ -81,7 +81,7 @@ export default function VocabularyPage() {
             <CardTitle className="font-headline text-3xl">AI Vocabulary Builder</CardTitle>
           </div>
           <CardDescription>
-            Generate tailored vocabulary lists for <span className="font-semibold">{selectedLanguage.label}</span> based on proficiency and topic.
+            Generate tailored vocabulary lists for <span className="font-semibold">{targetLearningLanguage.label}</span> based on proficiency and topic.
           </CardDescription>
         </CardHeader>
         <CardContent>
@@ -148,7 +148,7 @@ export default function VocabularyPage() {
         <Card className="shadow-lg mt-8">
           <CardHeader>
             <CardTitle className="font-headline text-2xl">Generated Vocabulary List</CardTitle>
-            <CardDescription>Here are your custom vocabulary words for {selectedLanguage.label}.</CardDescription>
+            <CardDescription>Here are your custom vocabulary words for {targetLearningLanguage.label}.</CardDescription>
           </CardHeader>
           <CardContent>
             <Table>

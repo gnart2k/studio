@@ -45,17 +45,28 @@ const pieChartData = [
 
 
 export default function ProgressPage() {
-  const { selectedLanguage } = useContext(LanguageContext);
+  const { targetLearningLanguage } = useContext(LanguageContext);
   const [overallProgress, setOverallProgress] = useState(0);
   const [activityStreak, setActivityStreak] = useState(0);
+  const [isMounted, setIsMounted] = useState(false);
 
   useEffect(() => {
-    // Simulate fetching progress data
-    const randomProgress = Math.floor(Math.random() * 71) + 30; // Random progress between 30 and 100
-    setOverallProgress(randomProgress);
-    const randomStreak = Math.floor(Math.random() * 30); // Random streak up to 30 days
-    setActivityStreak(randomStreak);
-  }, [selectedLanguage]);
+    setIsMounted(true);
+  }, []);
+
+  useEffect(() => {
+    if (isMounted) {
+        // Simulate fetching progress data
+        const randomProgress = Math.floor(Math.random() * 71) + 30; // Random progress between 30 and 100
+        setOverallProgress(randomProgress);
+        const randomStreak = Math.floor(Math.random() * 30); // Random streak up to 30 days
+        setActivityStreak(randomStreak);
+    }
+  }, [targetLearningLanguage, isMounted]);
+
+  if (!isMounted) {
+    return null; // Or a loading spinner
+  }
 
   return (
     <div className="space-y-8">
@@ -66,7 +77,7 @@ export default function ProgressPage() {
             <CardTitle className="font-headline text-3xl">Your Progress</CardTitle>
           </div>
           <CardDescription>
-            Track your learning journey in <span className="font-semibold">{selectedLanguage.label}</span>. Keep up the great work!
+            Track your learning journey in <span className="font-semibold">{targetLearningLanguage.label}</span>. Keep up the great work!
           </CardDescription>
         </CardHeader>
         <CardContent className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">

@@ -15,7 +15,7 @@ import { LanguageContext } from '@/components/layout/app-shell';
 import { generateWritingPrompts, GenerateWritingPromptsInput, GenerateWritingPromptsOutput } from '@/ai/flows/generate-writing-prompts';
 import { getWritingFeedback, GetWritingFeedbackInput, GetWritingFeedbackOutput } from '@/ai/flows/feedback-on-writing';
 import { Loader2, Sparkles, PenSquare, Edit3, MessageSquare } from 'lucide-react';
-import { Input } from '@/components/ui/input'; // Added Input for topic
+import { Input } from '@/components/ui/input'; 
 import { ScrollArea } from '@/components/ui/scroll-area';
 
 
@@ -39,7 +39,7 @@ const writingFormSchema = z.object({
 type WritingFormValues = z.infer<typeof writingFormSchema>;
 
 export default function WritingPage() {
-  const { selectedLanguage } = useContext(LanguageContext);
+  const { targetLearningLanguage } = useContext(LanguageContext);
   const { toast } = useToast();
   const [isPromptPending, startPromptTransition] = useTransition();
   const [isFeedbackPending, startFeedbackTransition] = useTransition();
@@ -67,14 +67,14 @@ export default function WritingPage() {
       writingForm.reset({ userText: '' });
       try {
         const input: GenerateWritingPromptsInput = {
-          language: selectedLanguage.label,
+          language: targetLearningLanguage.label,
           proficiencyLevel: data.proficiencyLevel,
           topic: data.topic,
         };
         const result = await generateWritingPrompts(input);
         setPrompts(result.prompts);
         if (result.prompts && result.prompts.length > 0) {
-          setSelectedPrompt(result.prompts[0]); // Auto-select the first prompt
+          setSelectedPrompt(result.prompts[0]); 
         }
         toast({
           title: "Writing Prompts Generated!",
@@ -97,7 +97,7 @@ export default function WritingPage() {
       try {
         const input: GetWritingFeedbackInput = {
           text: data.userText,
-          language: selectedLanguage.label,
+          language: targetLearningLanguage.label,
         };
         const result = await getWritingFeedback(input);
         setFeedback(result.feedback);
@@ -125,7 +125,7 @@ export default function WritingPage() {
             <CardTitle className="font-headline text-3xl">Writing Practice</CardTitle>
           </div>
           <CardDescription>
-            Generate writing prompts for <span className="font-semibold">{selectedLanguage.label}</span> and get AI-powered feedback.
+            Generate writing prompts for <span className="font-semibold">{targetLearningLanguage.label}</span> and get AI-powered feedback.
           </CardDescription>
         </CardHeader>
         <CardContent>
@@ -185,8 +185,8 @@ export default function WritingPage() {
                     variant={selectedPrompt === prompt ? "default" : "outline"}
                     onClick={() => {
                       setSelectedPrompt(prompt);
-                      setFeedback(null); // Clear old feedback when new prompt is selected
-                      writingForm.reset({ userText: '' }); // Clear text area
+                      setFeedback(null); 
+                      writingForm.reset({ userText: '' }); 
                     }}
                     className="w-full text-left justify-start h-auto py-2"
                   >
@@ -217,7 +217,7 @@ export default function WritingPage() {
               <CardContent>
                 <form onSubmit={writingForm.handleSubmit(onGetFeedback)} className="space-y-4">
                   <Textarea
-                    placeholder={`Write your response in ${selectedLanguage.label}...`}
+                    placeholder={`Write your response in ${targetLearningLanguage.label}...`}
                     rows={10}
                     className="text-base leading-relaxed p-3"
                     {...writingForm.register('userText')}

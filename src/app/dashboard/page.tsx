@@ -24,7 +24,7 @@ const secondaryFeatures = [
 ]
 
 export default function DashboardPage() {
-  const { selectedLanguage } = useContext(LanguageContext);
+  const { targetLearningLanguage } = useContext(LanguageContext);
 
   return (
     <div className="space-y-8">
@@ -32,7 +32,7 @@ export default function DashboardPage() {
         <CardHeader>
           <CardTitle className="font-headline text-4xl">Welcome to LinguaLeap!</CardTitle>
           <CardDescription className="text-blue-100 text-lg">
-            You are currently learning <span className="font-semibold">{selectedLanguage.label}</span>.
+            You are currently learning <span className="font-semibold">{targetLearningLanguage.label}</span>.
             Embark on your language journey with our tailored tools and resources.
           </CardDescription>
         </CardHeader>

@@ -8,32 +8,37 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Switch } from '@/components/ui/switch';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { Settings as SettingsIcon, User, Bell, Shield, Palette } from 'lucide-react';
+import { Settings as SettingsIcon, User, Bell, Shield, Palette, Globe, BookUser, BookMarked } from 'lucide-react';
 import { LanguageContext } from '@/components/layout/app-shell';
 import { useToast } from '@/hooks/use-toast';
 
 export default function SettingsPage() {
-  const { selectedLanguage, setSelectedLanguage, availableLanguages } = useContext(LanguageContext);
+  const { 
+    primaryLanguage, setPrimaryLanguage,
+    secondaryLanguage, setSecondaryLanguage,
+    targetLearningLanguage, setTargetLearningLanguage,
+    availableLanguages 
+  } = useContext(LanguageContext);
   const { toast } = useToast();
 
   const [userName, setUserName] = useState("User Name");
   const [userEmail, setUserEmail] = useState("user@example.com");
   const [notificationsEnabled, setNotificationsEnabled] = useState(true);
-  const [darkMode, setDarkMode] = useState(false); // Assuming a simple toggle, not full theme switching yet
+  const [darkMode, setDarkMode] = useState(false);
 
   const handleSaveChanges = () => {
     // Placeholder for saving changes
-    console.log("Settings saved:", { userName, userEmail, selectedLanguage, notificationsEnabled, darkMode });
+    console.log("Settings saved:", { userName, userEmail, primaryLanguage, secondaryLanguage, targetLearningLanguage, notificationsEnabled, darkMode });
     toast({
       title: "Settings Saved",
       description: "Your preferences have been updated.",
     });
   };
 
-  const handleLanguageChange = (value: string) => {
+  const handleLanguageChange = (setter: Function) => (value: string) => {
     const language = availableLanguages.find(lang => lang.value === value);
     if (language) {
-      setSelectedLanguage(language);
+      setter(language);
     }
   };
 
@@ -68,11 +73,53 @@ export default function SettingsPage() {
             <Label htmlFor="userEmail">Email</Label>
             <Input id="userEmail" type="email" value={userEmail} onChange={(e) => setUserEmail(e.target.value)} />
           </div>
+        </CardContent>
+      </Card>
+
+      {/* Language Settings */}
+      <Card>
+        <CardHeader>
+          <div className="flex items-center gap-3">
+            <Globe className="h-6 w-6 text-primary" />
+            <CardTitle className="font-headline text-xl">Language Settings</CardTitle>
+          </div>
+        </CardHeader>
+        <CardContent className="space-y-4">
           <div>
-            <Label htmlFor="learningLanguage">Default Learning Language</Label>
-            <Select value={selectedLanguage.value} onValueChange={handleLanguageChange}>
-                <SelectTrigger id="learningLanguage">
-                    <SelectValue placeholder="Select default language" />
+            <Label htmlFor="primaryLanguage">Primary Language (Native/Fluent)</Label>
+            <Select value={primaryLanguage.value} onValueChange={handleLanguageChange(setPrimaryLanguage)}>
+                <SelectTrigger id="primaryLanguage">
+                    <SelectValue placeholder="Select primary language" />
+                </SelectTrigger>
+                <SelectContent>
+                    {availableLanguages.map(lang => (
+                    <SelectItem key={lang.value} value={lang.value}>
+                        {lang.label}
+                    </SelectItem>
+                    ))}
+                </SelectContent>
+            </Select>
+          </div>
+           <div>
+            <Label htmlFor="secondaryLanguage">Secondary Language (Optional)</Label>
+            <Select value={secondaryLanguage.value} onValueChange={handleLanguageChange(setSecondaryLanguage)}>
+                <SelectTrigger id="secondaryLanguage">
+                    <SelectValue placeholder="Select secondary language" />
+                </SelectTrigger>
+                <SelectContent>
+                    {availableLanguages.map(lang => (
+                    <SelectItem key={lang.value} value={lang.value}>
+                        {lang.label}
+                    </SelectItem>
+                    ))}
+                </SelectContent>
+            </Select>
+          </div>
+           <div>
+            <Label htmlFor="targetLearningLanguage">Target Learning Language</Label>
+            <Select value={targetLearningLanguage.value} onValueChange={handleLanguageChange(setTargetLearningLanguage)}>
+                <SelectTrigger id="targetLearningLanguage">
+                    <SelectValue placeholder="Select learning language" />
                 </SelectTrigger>
                 <SelectContent>
                     {availableLanguages.map(lang => (
@@ -85,6 +132,7 @@ export default function SettingsPage() {
           </div>
         </CardContent>
       </Card>
+
 
       {/* Notification Settings */}
       <Card>
@@ -123,7 +171,6 @@ export default function SettingsPage() {
               checked={darkMode}
               onCheckedChange={(checked) => {
                   setDarkMode(checked);
-                  // Basic dark mode toggle - might need more robust implementation
                   if (checked) document.documentElement.classList.add('dark');
                   else document.documentElement.classList.remove('dark');
               }}

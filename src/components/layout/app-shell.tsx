@@ -12,16 +12,11 @@ import {
   SidebarFooter,
   SidebarTrigger,
   SidebarInset,
-  SidebarMenu,
-  SidebarMenuItem,
-  SidebarMenuButton,
-  SidebarGroup,
-  SidebarGroupLabel,
 } from '@/components/ui/sidebar';
 import LanguageSelector from '@/components/language-selector';
 import MainNav from './main-nav';
 import { Button } from '@/components/ui/button';
-import { Languages, LogOut, UserCircle } from 'lucide-react';
+import { Languages, LogOut, UserCircle, BookUser, BookMarked, Globe } from 'lucide-react';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import {
   DropdownMenu,
@@ -31,6 +26,7 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
+import { Label } from '@/components/ui/label';
 
 
 // Define available languages for the selector
@@ -53,18 +49,28 @@ export type Language = {
 };
 
 export const LanguageContext = React.createContext<{
-  selectedLanguage: Language;
-  setSelectedLanguage: React.Dispatch<React.SetStateAction<Language>>;
+  primaryLanguage: Language;
+  setPrimaryLanguage: React.Dispatch<React.SetStateAction<Language>>;
+  secondaryLanguage: Language;
+  setSecondaryLanguage: React.Dispatch<React.SetStateAction<Language>>;
+  targetLearningLanguage: Language;
+  setTargetLearningLanguage: React.Dispatch<React.SetStateAction<Language>>;
   availableLanguages: Language[];
 }>({
-  selectedLanguage: availableLanguages[0],
-  setSelectedLanguage: () => {},
+  primaryLanguage: availableLanguages[0],
+  setPrimaryLanguage: () => {},
+  secondaryLanguage: availableLanguages[0],
+  setSecondaryLanguage: () => {},
+  targetLearningLanguage: availableLanguages[0],
+  setTargetLearningLanguage: () => {},
   availableLanguages,
 });
 
 
 export default function AppShell({ children }: { children: React.ReactNode }) {
-  const [selectedLanguage, setSelectedLanguage] = useState<Language>(availableLanguages[0]);
+  const [primaryLanguage, setPrimaryLanguage] = useState<Language>(availableLanguages[0]);
+  const [secondaryLanguage, setSecondaryLanguage] = useState<Language>(availableLanguages.length > 1 ? availableLanguages[1] : availableLanguages[0]);
+  const [targetLearningLanguage, setTargetLearningLanguage] = useState<Language>(availableLanguages[0]);
   const [isMounted, setIsMounted] = useState(false);
 
   useEffect(() => {
@@ -81,11 +87,16 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
 
   if (!isMounted) {
     // Prevent hydration mismatch by rendering nothing or a loader on the server
-    return null; 
+    return null;
   }
 
   return (
-    <LanguageContext.Provider value={{ selectedLanguage, setSelectedLanguage, availableLanguages }}>
+    <LanguageContext.Provider value={{
+        primaryLanguage, setPrimaryLanguage,
+        secondaryLanguage, setSecondaryLanguage,
+        targetLearningLanguage, setTargetLearningLanguage,
+        availableLanguages
+      }}>
       <SidebarProvider defaultOpen={true}>
         <Sidebar variant="sidebar" collapsible="icon" className="border-r">
           <SidebarHeader className="p-4">
@@ -105,14 +116,33 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
           </SidebarFooter>
         </Sidebar>
         <SidebarInset>
-          <header className="sticky top-0 z-30 flex h-16 items-center justify-between border-b bg-background/80 px-4 backdrop-blur-md sm:px-6">
-            <SidebarTrigger className="md:hidden" /> {/* Hidden on md and up */}
-            <div className="flex items-center gap-4 ml-auto">
-              <LanguageSelector
-                selectedLanguage={selectedLanguage}
-                onLanguageChange={setSelectedLanguage}
-                availableLanguages={availableLanguages}
-              />
+          <header className="sticky top-0 z-30 flex h-auto min-h-16 items-center justify-between border-b bg-background/80 px-4 py-2 backdrop-blur-md sm:px-6 flex-wrap">
+            <SidebarTrigger className="md:hidden mr-3" />
+            <div className="flex items-center gap-4 ml-auto flex-wrap justify-end">
+              <div className="flex items-center gap-1">
+                <Label htmlFor="primary-lang-selector" className="text-xs text-muted-foreground whitespace-nowrap">Primary:</Label>
+                <LanguageSelector
+                  selectedLanguage={primaryLanguage}
+                  onLanguageChange={setPrimaryLanguage}
+                  availableLanguages={availableLanguages}
+                />
+              </div>
+              <div className="flex items-center gap-1">
+                <Label htmlFor="secondary-lang-selector" className="text-xs text-muted-foreground whitespace-nowrap">Secondary:</Label>
+                <LanguageSelector
+                  selectedLanguage={secondaryLanguage}
+                  onLanguageChange={setSecondaryLanguage}
+                  availableLanguages={availableLanguages}
+                />
+              </div>
+              <div className="flex items-center gap-1">
+                <Label htmlFor="target-lang-selector" className="text-xs text-muted-foreground whitespace-nowrap">Learning:</Label>
+                <LanguageSelector
+                  selectedLanguage={targetLearningLanguage}
+                  onLanguageChange={setTargetLearningLanguage}
+                  availableLanguages={availableLanguages}
+                />
+              </div>
               <UserMenu />
             </div>
           </header>
@@ -158,4 +188,3 @@ function UserMenu() {
     </DropdownMenu>
   );
 }
-

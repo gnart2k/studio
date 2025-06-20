@@ -15,7 +15,7 @@ interface Flashcard {
   exampleSentence: string;
   pronunciation?: string; // URL to audio file or text for TTS
   image?: string; // URL to image
-  language: string;
+  language: string; // This should match Language.label
 }
 
 const sampleFlashcards: Flashcard[] = [
@@ -27,7 +27,7 @@ const sampleFlashcards: Flashcard[] = [
 ];
 
 export default function FlashcardsPage() {
-  const { selectedLanguage } = useContext(LanguageContext);
+  const { targetLearningLanguage } = useContext(LanguageContext);
   const [currentIndex, setCurrentIndex] = useState(0);
   const [isFlipped, setIsFlipped] = useState(false);
   const [currentDeck, setCurrentDeck] = useState<Flashcard[]>([]);
@@ -35,11 +35,17 @@ export default function FlashcardsPage() {
 
   useEffect(() => {
     setIsMounted(true);
-    const filteredDeck = sampleFlashcards.filter(fc => fc.language === selectedLanguage.label);
-    setCurrentDeck(filteredDeck.length > 0 ? filteredDeck : sampleFlashcards.filter(fc => fc.language === 'English')); // Fallback to English if no cards for selected lang
-    setCurrentIndex(0);
-    setIsFlipped(false);
-  }, [selectedLanguage]);
+  }, []);
+  
+  useEffect(() => {
+    if(isMounted) {
+        const filteredDeck = sampleFlashcards.filter(fc => fc.language === targetLearningLanguage.label);
+        setCurrentDeck(filteredDeck.length > 0 ? filteredDeck : sampleFlashcards.filter(fc => fc.language === 'English')); // Fallback to English if no cards for selected lang
+        setCurrentIndex(0);
+        setIsFlipped(false);
+    }
+  }, [targetLearningLanguage, isMounted]);
+
 
   if (!isMounted) {
     return null; // Or a loading spinner
@@ -62,7 +68,8 @@ export default function FlashcardsPage() {
   const handlePlayPronunciation = (textToSpeak: string) => {
     if ('speechSynthesis' in window && textToSpeak) {
       const utterance = new SpeechSynthesisUtterance(textToSpeak);
-      utterance.lang = currentDeck[currentIndex]?.language.substring(0,2).toLowerCase() || 'en'; // Basic lang code
+      // Use targetLearningLanguage.value which is the language code (e.g., "en", "es")
+      utterance.lang = currentDeck[currentIndex]?.language ? targetLearningLanguage.value : 'en';
       speechSynthesis.speak(utterance);
     } else {
       alert("Text-to-speech is not supported in your browser or no pronunciation available.");
@@ -80,7 +87,7 @@ export default function FlashcardsPage() {
             <Copy className="h-8 w-8 text-primary" />
             <CardTitle className="font-headline text-3xl">Interactive Flashcards</CardTitle>
           </div>
-          <CardDescription>No flashcards available for {selectedLanguage.label}. Try generating some vocabulary first or select another language.</CardDescription>
+          <CardDescription>No flashcards available for {targetLearningLanguage.label}. Try generating some vocabulary first or select another language.</CardDescription>
         </CardHeader>
         <CardContent className="text-center py-10">
           <p>Please add some vocabulary to your custom lists or generate new ones!</p>
@@ -99,7 +106,7 @@ export default function FlashcardsPage() {
                 <CardTitle className="font-headline text-3xl">Interactive Flashcards</CardTitle>
             </div>
             <div className="text-sm text-muted-foreground">
-                Card {currentIndex + 1} of {currentDeck.length} ({selectedLanguage.label})
+                Card {currentIndex + 1} of {currentDeck.length} ({targetLearningLanguage.label})
             </div>
           </div>
           <CardDescription>
