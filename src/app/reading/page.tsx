@@ -102,11 +102,17 @@ export default function ReadingPage() {
     const range = selection.getRangeAt(0);
     let commonAncestor = range.commonAncestorContainer;
 
-    if (commonAncestor.nodeType === Node.TEXT_NODE) {
-      commonAncestor = commonAncestor.parentNode;
+    // Traverse up to ensure the selection is within our textDisplayRef
+    while (commonAncestor && commonAncestor !== document.body && commonAncestor !== document.documentElement) {
+        if (commonAncestor === currentTextDisplay) break;
+        if (commonAncestor.parentNode) {
+            commonAncestor = commonAncestor.parentNode;
+        } else {
+            break; 
+        }
     }
 
-    if (!(commonAncestor instanceof Element && currentTextDisplay.contains(commonAncestor))) {
+    if (commonAncestor !== currentTextDisplay) {
         if (popoverOpenState) handlePopoverOpenChange(false);
         return;
     }
@@ -114,14 +120,16 @@ export default function ReadingPage() {
     const highlightedText = selection.toString().trim();
 
     if (highlightedText.length > 0) {
+      // Only update if it's a new selection or if the popover was closed
       if (selectedWord !== highlightedText || !popoverOpenState) {
          setSelectedWord(highlightedText);
-         setTranslations(null); 
-         setPopoverOpenState(true);
+         setTranslations(null); // Clear previous translations for new selection
+         setPopoverOpenState(true); // Open the popover
       }
     } else {
+      // If no text is highlighted (e.g., a click or selection cleared)
       if (popoverOpenState) {
-        handlePopoverOpenChange(false);
+        handlePopoverOpenChange(false); // Close the popover
       }
     }
   }, [popoverOpenState, selectedWord, textDisplayRef, handlePopoverOpenChange]);
@@ -169,8 +177,8 @@ export default function ReadingPage() {
     });
   };
 
-  const handleContinueGeneration = () => {
-    if (!continuationRequest.trim() || !generatedText) return;
+  const handleContinueGeneration = useCallback(() => {
+    if (!continuationRequest.trim() || !generatedText || isGeneratingText || isContinuingText) return;
 
     startContinuingTextTransition(async () => {
       try {
@@ -191,6 +199,13 @@ export default function ReadingPage() {
         });
       }
     });
+  }, [continuationRequest, generatedText, targetLearningLanguage, toast, isGeneratingText, isContinuingText, startContinuingTextTransition]);
+
+  const handleContinuationInputKeyDown = (event: React.KeyboardEvent<HTMLInputElement>) => {
+    if (event.key === 'Enter') {
+      event.preventDefault(); // Prevent default form submission if wrapped in a form
+      handleContinueGeneration();
+    }
   };
 
   return (
@@ -273,15 +288,15 @@ export default function ReadingPage() {
           <CardContent>
             <Popover open={popoverOpenState} onOpenChange={handlePopoverOpenChange}>
               <PopoverTrigger asChild>
-                <ScrollArea className="h-auto max-h-[500px] rounded-md border p-1">
+                <ScrollArea className="h-auto max-h-[500px] rounded-md border">
                     <div
-                    ref={textDisplayRef}
-                    className="p-3 text-lg leading-relaxed cursor-default select-text bg-background shadow-sm whitespace-pre-line"
-                    role="textbox"
-                    aria-multiline="true"
-                    tabIndex={0}
+                      ref={textDisplayRef}
+                      className="p-3 text-lg leading-relaxed cursor-text select-text bg-background shadow-sm whitespace-pre-line min-h-[150px]"
+                      role="textbox"
+                      aria-multiline="true"
+                      tabIndex={0}
                     >
-                    {generatedText}
+                      {generatedText}
                     </div>
                 </ScrollArea>
               </PopoverTrigger>
@@ -333,28 +348,29 @@ export default function ReadingPage() {
                 </CardDescription>
             </CardHeader>
             <CardContent className="space-y-4">
-                <div>
+                <div className="flex gap-2">
                     <Label htmlFor="continuationRequest" className="sr-only">Your request</Label>
                     <Input 
                         id="continuationRequest"
                         value={continuationRequest}
                         onChange={(e) => setContinuationRequest(e.target.value)}
+                        onKeyDown={handleContinuationInputKeyDown}
                         placeholder="e.g., Tell me more about the dog. / What did she do after that?"
                         disabled={isContinuingText || isGeneratingText}
+                        className="flex-grow"
                     />
+                    <Button 
+                        onClick={handleContinueGeneration} 
+                        disabled={isContinuingText || isGeneratingText || !continuationRequest.trim()}
+                    >
+                        {isContinuingText ? (
+                            <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                        ) : (
+                            <Send className="mr-2 h-4 w-4" />
+                        )}
+                        Send
+                    </Button>
                 </div>
-                <Button 
-                    onClick={handleContinueGeneration} 
-                    disabled={isContinuingText || isGeneratingText || !continuationRequest.trim()}
-                    className="w-full sm:w-auto"
-                >
-                    {isContinuingText ? (
-                        <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                    ) : (
-                        <Send className="mr-2 h-4 w-4" />
-                    )}
-                    Continue Generating
-                </Button>
             </CardContent>
             {isContinuingText && (
                 <CardFooter>
