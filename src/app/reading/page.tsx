@@ -3,12 +3,15 @@
 
 import React, { useState, useContext, useTransition, useEffect, useRef, useCallback } from 'react';
 import { Button } from '@/components/ui/button';
-import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
+import { Card, CardContent, CardHeader, CardTitle, CardDescription, CardFooter } from '@/components/ui/card';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
 import { useToast } from '@/hooks/use-toast';
 import { LanguageContext, Language } from '@/components/layout/app-shell';
 import { translateVocabulary, TranslateVocabularyInput, TranslateVocabularyOutput } from '@/ai/flows/translate-vocabulary';
 import { generateReadingText, GenerateReadingTextInput, GenerateReadingTextOutput } from '@/ai/flows/generate-reading-text';
-import { Loader2, BookOpen, Tags, FileText } from 'lucide-react';
+import { continueReadingText, ContinueReadingTextInput, ContinueReadingTextOutput } from '@/ai/flows/continue-reading-text';
+import { Loader2, BookOpen, Tags, FileText, Send } from 'lucide-react';
 import {
   Popover,
   PopoverContent,
@@ -32,19 +35,22 @@ export default function ReadingPage() {
   const { toast } = useToast();
   const [isTranslating, startTranslationTransition] = useTransition();
   const [isGeneratingText, startGeneratingTextTransition] = useTransition();
+  const [isContinuingText, startContinuingTextTransition] = useTransition();
 
   const [selectedCategory, setSelectedCategory] = useState<string | null>(null);
   const [generatedText, setGeneratedText] = useState('');
   const [selectedWord, setSelectedWord] = useState('');
   const [translations, setTranslations] = useState<TranslateVocabularyOutput['translations'] | null>(null);
+  const [continuationRequest, setContinuationRequest] = useState('');
+
   const textDisplayRef = useRef<HTMLDivElement>(null);
   const [popoverOpenState, setPopoverOpenState] = useState(false);
 
   useEffect(() => {
-    // When target learning language changes, clear the generated text and selected category.
     setGeneratedText('');
     setSelectedCategory(null);
-    handlePopoverOpenChange(false); // This will also clear selectedWord and translations
+    setContinuationRequest('');
+    handlePopoverOpenChange(false); 
   }, [targetLearningLanguage]);
 
   const handlePopoverOpenChange = useCallback((open: boolean) => {
@@ -92,25 +98,26 @@ export default function ReadingPage() {
       if (popoverOpenState) handlePopoverOpenChange(false);
       return;
     }
-
+    
     const range = selection.getRangeAt(0);
     let commonAncestor = range.commonAncestorContainer;
 
     if (commonAncestor.nodeType === Node.TEXT_NODE) {
       commonAncestor = commonAncestor.parentNode;
     }
-    if (!(commonAncestor instanceof Element && currentTextDisplay.contains(commonAncestor))) {
-      if (popoverOpenState) handlePopoverOpenChange(false);
-      return;
-    }
 
+    if (!(commonAncestor instanceof Element && currentTextDisplay.contains(commonAncestor))) {
+        if (popoverOpenState) handlePopoverOpenChange(false);
+        return;
+    }
+    
     const highlightedText = selection.toString().trim();
 
     if (highlightedText.length > 0) {
       if (selectedWord !== highlightedText || !popoverOpenState) {
-        setSelectedWord(highlightedText);
-        setTranslations(null);
-        setPopoverOpenState(true);
+         setSelectedWord(highlightedText);
+         setTranslations(null); 
+         setPopoverOpenState(true);
       }
     } else {
       if (popoverOpenState) {
@@ -118,6 +125,7 @@ export default function ReadingPage() {
       }
     }
   }, [popoverOpenState, selectedWord, textDisplayRef, handlePopoverOpenChange]);
+
 
   useEffect(() => {
     document.addEventListener('mouseup', handleMouseUp);
@@ -138,13 +146,14 @@ export default function ReadingPage() {
 
     setSelectedCategory(categoryId);
     setGeneratedText('');
+    setContinuationRequest('');
     handlePopoverOpenChange(false);
 
     startGeneratingTextTransition(async () => {
       try {
         const input: GenerateReadingTextInput = {
-          category: category.defaultLabel, // Use the English label for the AI prompt
-          targetLanguage: targetLearningLanguage.value, // Use language code for AI
+          category: category.defaultLabel, 
+          targetLanguage: targetLearningLanguage.value,
         };
         const result = await generateReadingText(input);
         setGeneratedText(result.generatedText);
@@ -156,6 +165,30 @@ export default function ReadingPage() {
           description: "Could not generate reading material for this category. Please try again.",
         });
         setGeneratedText('');
+      }
+    });
+  };
+
+  const handleContinueGeneration = () => {
+    if (!continuationRequest.trim() || !generatedText) return;
+
+    startContinuingTextTransition(async () => {
+      try {
+        const input: ContinueReadingTextInput = {
+          currentText: generatedText,
+          userRequest: continuationRequest,
+          targetLanguage: targetLearningLanguage.value,
+        };
+        const result = await continueReadingText(input);
+        setGeneratedText(prevText => prevText + "\n\n" + result.continuedText);
+        setContinuationRequest(''); // Clear input after successful generation
+      } catch (error) {
+        console.error("Failed to continue generating text:", error);
+        toast({
+          variant: "destructive",
+          title: "Error Continuing Text",
+          description: "Could not continue generating text. Please try again.",
+        });
       }
     });
   };
@@ -192,7 +225,7 @@ export default function ReadingPage() {
                 variant={selectedCategory === category.id ? "default" : "outline"}
                 onClick={() => handleCategorySelect(category.id)}
                 className="w-full h-auto py-3 text-center"
-                disabled={isGeneratingText}
+                disabled={isGeneratingText || isContinuingText}
               >
                 {category.defaultLabel}
               </Button>
@@ -231,6 +264,7 @@ export default function ReadingPage() {
 
 
       {generatedText && !isGeneratingText && (
+        <>
         <Card className="shadow-lg">
           <CardHeader>
             <CardTitle className="font-headline text-2xl">Reading Material: {predefinedCategories.find(c=>c.id === selectedCategory)?.defaultLabel}</CardTitle>
@@ -265,7 +299,7 @@ export default function ReadingPage() {
                     <div className="grid gap-2">
                       {Object.entries(translations).map(([lang, translation]) => (
                         <div key={lang} className="flex justify-between items-center text-sm p-2 bg-muted/50 rounded-md">
-                          <span className="font-semibold capitalize">{(availableLanguages.find(l => l.value === lang) || {label: lang}).label}:</span>
+                           <span className="font-semibold capitalize">{(availableLanguages.find(l => l.value === lang) || {label: lang}).label}:</span>
                           <span>{translation}</span>
                         </div>
                       ))}
@@ -290,7 +324,50 @@ export default function ReadingPage() {
             )}
           </CardContent>
         </Card>
+
+        <Card className="shadow-md">
+            <CardHeader>
+                <CardTitle className="font-headline text-xl">Continue the Story / Ask Questions</CardTitle>
+                <CardDescription>
+                    Want to know more or what happens next? Type your request below in any language (AI will respond in {targetLearningLanguage.label}).
+                </CardDescription>
+            </CardHeader>
+            <CardContent className="space-y-4">
+                <div>
+                    <Label htmlFor="continuationRequest" className="sr-only">Your request</Label>
+                    <Input 
+                        id="continuationRequest"
+                        value={continuationRequest}
+                        onChange={(e) => setContinuationRequest(e.target.value)}
+                        placeholder="e.g., Tell me more about the dog. / What did she do after that?"
+                        disabled={isContinuingText || isGeneratingText}
+                    />
+                </div>
+                <Button 
+                    onClick={handleContinueGeneration} 
+                    disabled={isContinuingText || isGeneratingText || !continuationRequest.trim()}
+                    className="w-full sm:w-auto"
+                >
+                    {isContinuingText ? (
+                        <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                    ) : (
+                        <Send className="mr-2 h-4 w-4" />
+                    )}
+                    Continue Generating
+                </Button>
+            </CardContent>
+            {isContinuingText && (
+                <CardFooter>
+                    <div className="flex items-center text-muted-foreground text-sm">
+                        <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                        <span>AI is thinking...</span>
+                    </div>
+                </CardFooter>
+            )}
+        </Card>
+        </>
       )}
     </div>
   );
 }
+
